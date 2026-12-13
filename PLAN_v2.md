@@ -448,7 +448,7 @@ au-delà de laquelle la pénalité de trajet commence, section 5) et augmente la
   la Lune** (1 500 000 points, après la fusée et la fusion) : les usines
   construisent la fusée lunaire (120 jours, matériaux doublés), lancée contre
   3 000 carburant à l'équateur ; 90 % de réussite ; jalon « Sur la Lune ».
-  Candidat pour l'objectif de fin de partie (question ouverte).
+  Objectif de fin de partie (section 12).
 - **Effets** (réalisé) : la capitale prend le nom de palier « Cité des
   étoiles » (bandeau, bloc sur la carte mondiale, jalon) et sa carte de ville
   passe à 48×48 cases. Les autres villes restent au palier commun,
@@ -591,6 +591,6 @@ premiers hivers grâce à ses champs, son élevage et sa coupe de bois.
 
 ~~Agrandissement~~ : **tranché → par l'exploration** (expéditions puis annexion) ; à terme la carte est une planète (section 3).
 
-1. **Fin de partie** : le nucléaire arrive au palier 5 ; l'objectif final
-   est-il la fusion (comme en v1), l'ère spatiale, un seuil de puissance par
-   habitant, ou un autre objectif de cité-État ?
+~~Fin de partie~~ : **tranché → l'alunissage** : la partie a pour objectif de réussir le
+voyage sur la Lune (recherche *Voyage sur la Lune*, fusée lunaire lancée par la
+capitale, jalon « Sur la Lune »). Le bac à sable continue ensuite librement.
