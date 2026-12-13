@@ -81,7 +81,14 @@ Pour ne pas avoir à tout refaire plus tard, dès la V1 :
   | Besoin | Consommation | Remarque |
   |---|---|---|
   | Nourriture | 1 unité / habitant / jour | Ressource unique : champs et élevage produisent la même |
-  | Bois | 0,2 / habitant / jour, ×0,5 en été, ×2 en hiver | Chauffage et entretien des maisons |
+  | Chaleur | 0,2 unité de chaleur (150 MJ) / habitant / jour, ×0,5 en été, ×2 en hiver | Besoin fondamental, comme la nourriture ; le bois n'est qu'un moyen de la produire |
+- **Sources de chaleur** : bois, charbon, fioul, gaz, électricité (pompes à chaleur). La
+  part de chacune dépend du palier (hameau et village : bois ; bourg : moitié charbon ; ville :
+  charbon, fioul et gaz ; cité-État : surtout l'électricité). Une source en panne ou sans stock
+  est remplacée par les autres, le bois restant le recours. Le bois reste un matériau de
+  construction.
+- **Gaz** (palier 4) : gisements prospectés, puits de gaz, recherche *Réseau de gaz*
+  (après le raffinage), réservoir de gaz ; 500 MJ l'unité, moins polluant que le charbon et le fioul.
 - **Stocks** centralisés (grenier, camp d'abattage) au centre du village, de
   capacité limitée ; la nourriture se gâte un peu (ex. −1 % par jour au-delà de la
   moitié du grenier).

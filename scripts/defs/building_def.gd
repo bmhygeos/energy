@@ -53,7 +53,7 @@ const CATEGORY_NAMES: PackedStringArray = ["Logement", "Stockage", "Divers"]
 ## Habitants logés (maisons).
 @export var housing := 0
 ## Capacité de stockage ajoutée (grenier, camp d'abattage, parc à pierre,
-## entrepôt à outils, parcs à fer et à charbon, réservoir de pétrole).
+## entrepôt à outils, parcs à fer et à charbon, réservoirs de pétrole et de gaz).
 @export var food_capacity := 0.0
 @export var wood_capacity := 0.0
 @export var stone_capacity := 0.0
@@ -61,6 +61,7 @@ const CATEGORY_NAMES: PackedStringArray = ["Logement", "Stockage", "Divers"]
 @export var tools_capacity := 0.0
 @export var coal_capacity := 0.0
 @export var oil_capacity := 0.0
+@export var gas_capacity := 0.0
 @export var fuel_capacity := 0.0
 @export var copper_capacity := 0.0
 ## Halle aux draps : fibres, vêtements et biens (réserves d'hiver).
@@ -357,6 +358,8 @@ func capacity_of(good: int) -> float:
 			return coal_capacity
 		Stockpile.Good.OIL:
 			return oil_capacity
+		Stockpile.Good.GAS:
+			return gas_capacity
 		Stockpile.Good.FUEL:
 			return fuel_capacity
 		Stockpile.Good.COPPER:

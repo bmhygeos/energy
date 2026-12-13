@@ -37,6 +37,11 @@ const MIN_OIL := 4
 const OIL_MIN_DISTANCE := 4
 const OIL_RADIUS := 6
 const OIL_AMOUNT := 20000.0
+## Tuiles de gaz (puits de la ville), au même endroit que le pétrole.
+const MIN_GAS := 4
+const GAS_MIN_DISTANCE := 4
+const GAS_RADIUS := 6
+const GAS_AMOUNT := 20000.0
 ## Tuiles de cuivre (mines de la ville) à COPPER_MIN_DISTANCE–COPPER_RADIUS
 ## tuiles du centre, de COPPER_AMOUNT tonnes chacune à défaut.
 const MIN_COPPER := 2
@@ -125,6 +130,10 @@ static func ensure(map: WorldMap, rect: Rect2i) -> Array[Vector2i]:
 			+ _ensure_deposit(map, rect, WorldMap.Deposit.LITHIUM, MIN_LITHIUM, ATOM_MIN_DISTANCE, ATOM_RADIUS, ATOM_AMOUNT) \
 			+ _ensure_deposit(map, rect, WorldMap.Deposit.STONE, MIN_STONE_DEPOSIT, STONE_DEPOSIT_MIN_DISTANCE, STONE_DEPOSIT_RADIUS,
 				STONE_DEPOSIT_AMOUNT):
+		if c not in changed:
+			changed.append(c)
+	# Le gaz en dernier : il ne déplace aucun autre gisement.
+	for c in _ensure_deposit(map, rect, WorldMap.Deposit.GAS, MIN_GAS, GAS_MIN_DISTANCE, GAS_RADIUS, GAS_AMOUNT):
 		if c not in changed:
 			changed.append(c)
 	return changed

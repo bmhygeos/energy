@@ -18,6 +18,7 @@ const DEFS: Array[BuildingDef] = [
 	preload("res://data/buildings/iron_yard.tres"),
 	preload("res://data/buildings/coal_yard.tres"),
 	preload("res://data/buildings/oil_tank.tres"),
+	preload("res://data/buildings/gas_tank.tres"),
 	preload("res://data/buildings/copper_yard.tres"),
 	preload("res://data/buildings/cloth_hall.tres"),
 	preload("res://data/buildings/windmill.tres"),

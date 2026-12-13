@@ -601,6 +601,8 @@ func _test_start_site() -> void:
 	_check(oil_tiles.size() == StartSite.MIN_OIL and counts.water == 1
 		and counts.forest == StartSite.MIN_FOREST and counts.stone == StartSite.MIN_STONE,
 		"plaine nue : forêt, lac, collines et pétrole ajoutés %s" % counts)
+	var gas_tiles := changed.filter(func(c: Vector2i) -> bool: return flat.get_deposit(c) == WorldMap.Deposit.GAS)
+	_check(gas_tiles.size() == StartSite.MIN_GAS, "plaine nue : gaz ajouté près du village (%d tuiles)" % gas_tiles.size())
 	_check(hills.size() == 4 and hills.all(func(c: Vector2i) -> bool:
 		return maxi(absi(c.x - 20), absi(c.y - 20)) <= StartSite.STONE_RADIUS and maxi(absi(c.x - 20), absi(c.y - 20)) >= 3),
 		"colline à pierre à 3–4 tuiles du centre %s" % [hills])
@@ -918,9 +920,9 @@ func _test_population() -> void:
 	pop.count = 25
 	_check(pop.active() == 15, "60 % d'actifs")
 	_check(is_equal_approx(pop.food_need(), 25.0), "1 nourriture par habitant et par jour")
-	_check(is_equal_approx(pop.wood_need(0), 5.0) and is_equal_approx(pop.wood_need(GameDate.WINTER), 10.0) \
-		and is_equal_approx(pop.wood_need(GameDate.SUMMER), 2.5),
-		"bois : 0,2 par habitant, moitié en été, double en hiver")
+	_check(is_equal_approx(pop.heat_need(0), 5.0) and is_equal_approx(pop.heat_need(GameDate.WINTER), 10.0) \
+		and is_equal_approx(pop.heat_need(GameDate.SUMMER), 2.5),
+		"chaleur : 0,2 par habitant, moitié en été, double en hiver")
 
 
 ## Zones et répartition sur une petite planète de plaine (territoire 8×8).
@@ -2400,6 +2402,7 @@ func _test_city_state_game() -> void:
 			e.active.clear()
 	_check(not seen[0] and seen[1], "incident nucléaire : seulement avec une centrale")
 	_test_heat_mix(gs)
+	_test_gas()
 	gs.new_game(4242)
 
 
@@ -2442,7 +2445,7 @@ func _test_heat_mix(gs: Node) -> void:
 	_check(is_equal_approx(gs.production.invention_factor(coal_mine, cell), mine_bourg * 2.0)
 		and is_equal_approx(gs.production.invention_factor(farm, cell), farm_bourg), "ville : mines ×2 (mécanisation), champs inchangés")
 	var heat: float = gs.heat_need(winter)
-	_check(is_equal_approx(heat, gs.population.wood_need(winter) * 0.5), "ville : chauffage ×0,5 (isolation)")
+	_check(is_equal_approx(heat, gs.population.heat_need(winter) * 0.5), "ville : chauffage ×0,5 (isolation)")
 	var mine_city: float = gs.production.invention_factor(coal_mine, cell)
 	gs.research._done[&"autonomous_vehicles"] = true
 	_check(is_equal_approx(gs.production.invention_factor(coal_mine, cell), mine_city * (1.0 + Production.AUTONOMOUS_MINE_BONUS))
@@ -2450,8 +2453,15 @@ func _test_heat_mix(gs: Node) -> void:
 	gs.research._done.erase(&"autonomous_vehicles")
 	stock.amount[Stockpile.Good.COAL] = 1000.0
 	stock.amount[Stockpile.Good.FUEL] = 1000.0
-	_check(is_equal_approx(gs.wood_need(winter), heat * 0.1) and is_equal_approx(gs.coal_heat_need(winter), heat * 0.4 / 2.0)
-		and is_equal_approx(gs.fuel_heat_need(winter), heat * 0.5 / gs.FUEL_WOOD_EQUIVALENT), "ville : bois 10 %, charbon 40 %, fioul 50 %")
+	_check(is_equal_approx(gs.wood_need(winter), heat * 0.1) and is_equal_approx(gs.coal_heat_need(winter), heat * 0.45 / 2.0)
+		and is_equal_approx(gs.fuel_heat_need(winter), heat * 0.45 / gs.FUEL_WOOD_EQUIVALENT),
+		"ville sans gaz : bois 10 %, charbon et fioul 45 % chacun (la part du gaz leur passe)")
+	stock.amount[Stockpile.Good.GAS] = 1000.0
+	_check(is_equal_approx(gs.wood_need(winter), heat * 0.1) and is_equal_approx(gs.coal_heat_need(winter), heat * 0.3 / 2.0)
+		and is_equal_approx(gs.fuel_heat_need(winter), heat * 0.3 / gs.FUEL_WOOD_EQUIVALENT)
+		and is_equal_approx(gs.gas_heat_need(winter), heat * 0.3 / gs.GAS_WOOD_EQUIVALENT),
+		"ville : bois 10 %, charbon 30 %, fioul 30 %, gaz 30 %")
+	stock.amount[Stockpile.Good.GAS] = 0.0
 	stock.amount[Stockpile.Good.FUEL] = 0.0
 	_check(is_equal_approx(gs.coal_heat_need(winter), heat * 0.9 / 2.0) and is_equal_approx(gs.wood_need(winter), heat * 0.1),
 		"sans fioul : le charbon prend sa part")
@@ -2461,25 +2471,49 @@ func _test_heat_mix(gs: Node) -> void:
 	stock.amount[Stockpile.Good.COAL] = 1000.0
 	stock.amount[Stockpile.Good.FUEL] = 1000.0
 	heat = gs.heat_need(winter)
-	_check(is_equal_approx(heat, gs.population.wood_need(winter) * 0.4), "cité-État : chauffage ×0,4 (isolation)")
+	_check(is_equal_approx(heat, gs.population.heat_need(winter) * 0.4), "cité-État : chauffage ×0,4 (isolation)")
 	_place_running(gs, BuildingDb.get_def(&"power_plant"))
 	gs._refresh_grid()
 	gs.grid.coverage = 1.0
 	_check(not gs.grid.connected.is_empty(), "réseau raccordé pour le chauffage")
 	var mix: PackedFloat32Array = gs.heat_mix()
-	_check(is_equal_approx(mix[0], 0.05) and is_equal_approx(mix[1], 0.15) and is_equal_approx(mix[2], 0.2)
-		and is_equal_approx(mix[3], 0.6) and is_equal_approx(gs.electric_heat_watts(winter), heat * 0.6 * gs.WATTS_PER_HEAT_WOOD),
-		"cité-État : bois 5 %, charbon 15 %, fioul 20 %, courant 60 %")
+	stock.amount[Stockpile.Good.GAS] = 1000.0
+	mix = gs.heat_mix()
+	_check(is_equal_approx(mix[gs.Heat.WOOD], 0.05) and is_equal_approx(mix[gs.Heat.COAL], 0.1)
+		and is_equal_approx(mix[gs.Heat.FUEL], 0.1) and is_equal_approx(mix[gs.Heat.GAS], 0.15)
+		and is_equal_approx(mix[gs.Heat.ELECTRICITY], 0.6)
+		and is_equal_approx(gs.electric_heat_watts(winter), heat * 0.6 * gs.WATTS_PER_HEAT_WOOD),
+		"cité-État : bois 5 %, charbon 10 %, fioul 10 %, gaz 15 %, courant 60 %")
 	gs.grid.coverage = 0.5
 	mix = gs.heat_mix()
-	_check(is_equal_approx(mix[3], 0.3) and is_equal_approx(mix[1], 0.15 + 0.3 * 0.15 / 0.35)
-		and is_equal_approx(mix[0], 0.05), "courant à moitié : charbon et fioul compensent")
+	_check(is_equal_approx(mix[gs.Heat.ELECTRICITY], 0.3) and is_equal_approx(mix[gs.Heat.COAL], 0.1 + 0.3 * 0.1 / 0.35)
+		and is_equal_approx(mix[gs.Heat.GAS], 0.15 + 0.3 * 0.15 / 0.35)
+		and is_equal_approx(mix[gs.Heat.WOOD], 0.05), "courant à moitié : charbon, fioul et gaz compensent")
 	stock.amount[Stockpile.Good.WOOD] = 1000.0
 	gs._needed_today = Stockpile.zeros()
 	gs._consumed_today = Stockpile.zeros()
 	gs._consume(winter * GameDate.DAYS_PER_SEASON * GameDate.HOURS_PER_DAY)
 	_check(is_equal_approx(gs._consumed_today[Stockpile.Good.WOOD], gs._needed_today[Stockpile.Good.WOOD]),
-		"chauffage de l'heure couvert par les quatre sources")
+		"chauffage de l'heure couvert par les cinq sources")
+	stock.amount[Stockpile.Good.GAS] = 0.0
+
+
+## Gaz : gisement, puits, réservoir, recherche, stock et pollution.
+func _test_gas() -> void:
+	var well := ZoneDb.get_def(&"gas_well")
+	_check(well != null and well.output == Stockpile.Good.GAS and well.deposit == WorldMap.Deposit.GAS and well.tier == 4,
+		"puits de gaz : sur un gisement de gaz, au palier de la ville")
+	_check(Territory.DEPOSIT_TIER.size() == WorldMap.DEPOSIT_NAMES.size()
+		and Territory.DEPOSIT_TIER[WorldMap.Deposit.GAS] == 4, "gaz : gisement prospecté au palier 4")
+	var tank := BuildingDb.get_def(&"gas_tank")
+	_check(tank != null and tank.capacity_of(Stockpile.Good.GAS) > 0.0 and tank.research == &"gas_network"
+		and Stockpile.BASE_CAPACITY[Stockpile.Good.GAS] == 0.0, "réservoir de gaz : nécessaire, après le réseau de gaz")
+	var research := ResearchDb.get_def(&"gas_network")
+	_check(research != null and research.prerequisites.has(&"refining"), "réseau de gaz : après le raffinage")
+	_check(Stockpile.ENERGY_MJ[Stockpile.Good.GAS] == 500.0, "gaz : 500 MJ l'unité")
+	var pollution := Pollution.new()
+	_check(is_equal_approx(pollution.end_day(0.0, 0.0, 0.0, 10.0), 10.0 * Pollution.GAS_EMISSION)
+		and Pollution.GAS_EMISSION < Pollution.FUEL_EMISSION, "gaz brûlé : moins polluant que le fioul")
 
 
 func _test_city_events() -> void:

@@ -237,9 +237,9 @@ func _refresh_population() -> void:
 	var unemployed := labor.unemployed()
 	_population_label.text = "Habitants %d / %d" % [population.count, GameState.housing]
 	_population_label.add_theme_color_override("font_color", WARNING_COLOR if unemployed > 0 else Color.WHITE)
-	_population_label.tooltip_text = "Habitants / logements\nActifs : %d (%d %%)  ·  au travail : %d  ·  en route : %d  ·  chômeurs : %d  ·  en expédition : %d\nSatisfaction : %d %% (besoins couverts hier : nourriture %d %%, bois %d %%)" % [
+	_population_label.tooltip_text = "Habitants / logements\nActifs : %d (%d %%)  ·  au travail : %d  ·  en route : %d  ·  chômeurs : %d  ·  en expédition : %d\nSatisfaction : %d %% (besoins couverts hier : nourriture %d %%, chaleur %d %%)" % [
 		population.active(), roundi(population.active_share * 100.0), labor.employed(), labor.in_transit(), unemployed,
-		GameState.exploration.members_out(), roundi(population.satisfaction * 100.0), roundi(population.food_coverage * 100.0), roundi(population.wood_coverage * 100.0)]
+		GameState.exploration.members_out(), roundi(population.satisfaction * 100.0), roundi(population.food_coverage * 100.0), roundi(population.heat_coverage * 100.0)]
 	_refresh_tier()
 	_refresh_water()
 	_refresh_power()
@@ -349,6 +349,11 @@ func _refresh_stone() -> void:
 	if stock.capacity[oil] > Stockpile.BASE_CAPACITY[oil] or stock.amount[oil] > 0.0:
 		_stone_label.tooltip_text += "\n%s : %d / %d" % [Stockpile.GOOD_NAMES[oil],
 			roundi(stock.amount[oil]), roundi(stock.capacity[oil])]
+	# Gaz : dès qu'il y a de quoi le stocker.
+	var gas := Stockpile.Good.GAS
+	if stock.capacity[gas] > Stockpile.BASE_CAPACITY[gas] or stock.amount[gas] > 0.0:
+		_stone_label.tooltip_text += "\nGaz : %d / %d  ·  chauffage : %s /j" % [roundi(stock.amount[gas]),
+			roundi(stock.capacity[gas]), Format.decimal(GameState.gas_heat_need(GameDate.season(GameClock.tick)))]
 	# Ville : carburant des lampes.
 	if GameState.tier.level >= GameState.LIGHT_TIER:
 		var fuel := Stockpile.Good.FUEL

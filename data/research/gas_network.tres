@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResearchDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/research_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"gas_network"
+display_name = "Réseau de gaz"
+description = "Conduites et brûleurs : le gaz des puits se stocke en réservoir et chauffe les maisons sans fumée noire."
+tier = 4
+cost = 50000.0
+prerequisites = Array[StringName]([&"refining"])
+effect = "Réservoir de gaz ; le gaz chauffe la ville (500 MJ l'unité, moins polluant que le charbon et le fioul)."

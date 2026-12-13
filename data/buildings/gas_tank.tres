@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"gas_tank"
+display_name = "Réservoir de gaz"
+description = "Sphère sous pression : sans réservoir, le gaz ne se stocke pas. Il chauffe la ville par le réseau de gaz."
+category = 1
+tier = 4
+research = &"gas_network"
+build_hours = 48
+stone_cost = 20
+iron_cost = 50
+gas_capacity = 1000.0
+color = Color(0.78, 0.84, 0.86, 1)
+roof_color = Color(0.6, 0.7, 0.74, 1)
+height = 14.0
+also_other_site = true

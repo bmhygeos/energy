@@ -10,11 +10,13 @@ extends RefCounted
 const START := 20
 ## Part des habitants qui travaille (le reste : enfants, anciens).
 const ACTIVE_SHARE := 0.6
-## Nourriture (unités) et bois (unités de 10 kg) par habitant et par jour ;
-## le bois varie selon la saison (chauffage) : moitié en été, double en hiver.
+## Besoins fondamentaux par habitant et par jour : nourriture (unités) et
+## chaleur (unités de chaleur, 150 MJ : l'énergie de 10 kg de bois sec). La
+## chaleur varie selon la saison : moitié en été, double en hiver. Le bois n'est
+## qu'un moyen de la produire, comme le charbon, le fioul, le gaz ou le courant.
 const FOOD_PER_DAY := 1.0
-const WOOD_PER_DAY := 0.2
-const SEASON_WOOD_FACTOR: PackedFloat32Array = [1.0, 0.5, 1.0, 2.0]
+const HEAT_PER_DAY := 0.2
+const SEASON_HEAT_FACTOR: PackedFloat32Array = [1.0, 0.5, 1.0, 2.0]
 ## Satisfaction : moyenne sur ce nombre de jours, nourriture pondérée.
 const SATISFACTION_DAYS := 10
 const FOOD_WEIGHT := 0.7
@@ -69,7 +71,7 @@ var active_share := ACTIVE_SHARE
 var satisfaction := 1.0
 ## Couverture des besoins de la veille (0–1).
 var food_coverage := 1.0
-var wood_coverage := 1.0
+var heat_coverage := 1.0
 var water_coverage := 1.0
 var tools_coverage := 1.0
 var clothes_coverage := 1.0
@@ -97,9 +99,10 @@ func food_need() -> float:
 	return count * FOOD_PER_DAY
 
 
-## Bois nécessaire par jour pendant la saison [param season] (unités).
-func wood_need(season: int) -> float:
-	return count * WOOD_PER_DAY * SEASON_WOOD_FACTOR[season]
+## Chaleur nécessaire par jour pendant la saison [param season] (unités de
+## chaleur, avant isolation et hiver rude).
+func heat_need(season: int) -> float:
+	return count * HEAT_PER_DAY * SEASON_HEAT_FACTOR[season]
 
 
 ## Vêtements usés par jour (à partir du bourg).
@@ -124,13 +127,13 @@ func goods_need() -> float:
 ## [param p_pollution_harm] (0–1), les logements et
 ## l'humeur [param mood] (impôts, décrets : facteur de la satisfaction du
 ## jour) ; renvoie la variation du nombre d'habitants.
-func end_day(p_food_coverage: float, p_wood_coverage: float, housing: int, p_water_coverage := 1.0,
+func end_day(p_food_coverage: float, p_heat_coverage: float, housing: int, p_water_coverage := 1.0,
 		p_tools_coverage := 1.0, p_clothes_coverage := 1.0, mood := 1.0, p_light_coverage := 1.0,
 		p_goods_coverage := 1.0, p_health_coverage := 1.0, p_order_coverage := 1.0,
 		p_education_coverage := 1.0, p_culture_coverage := 1.0, p_electricity_coverage := 1.0,
 		p_pollution_harm := 0.0) -> int:
 	food_coverage = clampf(p_food_coverage, 0.0, 1.0)
-	wood_coverage = clampf(p_wood_coverage, 0.0, 1.0)
+	heat_coverage = clampf(p_heat_coverage, 0.0, 1.0)
 	water_coverage = clampf(p_water_coverage, 0.0, 1.0)
 	tools_coverage = clampf(p_tools_coverage, 0.0, 1.0)
 	clothes_coverage = clampf(p_clothes_coverage, 0.0, 1.0)
@@ -142,7 +145,7 @@ func end_day(p_food_coverage: float, p_wood_coverage: float, housing: int, p_wat
 	culture_coverage = clampf(p_culture_coverage, 0.0, 1.0)
 	electricity_coverage = clampf(p_electricity_coverage, 0.0, 1.0)
 	pollution_harm = clampf(p_pollution_harm, 0.0, 1.0)
-	_history.append((FOOD_WEIGHT * food_coverage + (1.0 - FOOD_WEIGHT) * wood_coverage)
+	_history.append((FOOD_WEIGHT * food_coverage + (1.0 - FOOD_WEIGHT) * heat_coverage)
 		* (1.0 - WATER_WEIGHT * (1.0 - water_coverage)) * (1.0 - TOOLS_WEIGHT * (1.0 - tools_coverage))
 		* (1.0 - CLOTHES_WEIGHT * (1.0 - clothes_coverage))
 		* (1.0 - LIGHT_WEIGHT * (1.0 - light_coverage)) * (1.0 - GOODS_WEIGHT * (1.0 - goods_coverage))
@@ -157,7 +160,7 @@ func end_day(p_food_coverage: float, p_wood_coverage: float, housing: int, p_wat
 		total += v
 	satisfaction = total / _history.size()
 	var change := 0.0
-	if food_coverage >= 1.0 and wood_coverage >= 1.0 and water_coverage >= 1.0 and count < housing:
+	if food_coverage >= 1.0 and heat_coverage >= 1.0 and water_coverage >= 1.0 and count < housing:
 		change += count * GROWTH_PER_DAY * satisfaction
 	if satisfaction < LEAVE_THRESHOLD:
 		change -= count * LEAVE_PER_DAY * (1.0 - satisfaction / LEAVE_THRESHOLD)

@@ -44,18 +44,20 @@ const GEARS_WATER_BONUS := 1.15
 const PUMP_WATER_BONUS := 1.5
 ## Palier à partir duquel les habitants ont besoin de vêtements (bourg).
 const CLOTHES_TIER := 3
-## Chauffage : sources (HEAT_SHARES), parts du besoin par palier (bois,
-## charbon, fioul, électricité ; hameau → cité-État). Une source qui manque
-## (stock vide, réseau insuffisant) est remplacée par le charbon et le fioul
-## disponibles, au prorata de leurs parts, sinon par le bois.
-enum Heat { WOOD, COAL, FUEL, ELECTRICITY }
-const HEAT_SOURCES := 4
+## Chaleur : besoin fondamental de la cité (avec la nourriture), que plusieurs
+## sources couvrent (HEAT_SHARES : parts du besoin par palier, dans l'ordre
+## bois, charbon, fioul, électricité, gaz ; hameau → cité-État). Le bois n'est
+## qu'un moyen parmi d'autres. Une source qui manque (stock vide, réseau
+## insuffisant) est remplacée par le charbon, le fioul et le gaz disponibles, au
+## prorata de leurs parts, sinon par le bois.
+enum Heat { WOOD, COAL, FUEL, ELECTRICITY, GAS }
+const HEAT_SOURCES := 5
 const HEAT_SHARES: PackedFloat32Array = [
-	1.0, 0.0, 0.0, 0.0,
-	1.0, 0.0, 0.0, 0.0,
-	0.5, 0.5, 0.0, 0.0,
-	0.1, 0.4, 0.5, 0.0,
-	0.05, 0.15, 0.2, 0.6,
+	1.0, 0.0, 0.0, 0.0, 0.0,
+	1.0, 0.0, 0.0, 0.0, 0.0,
+	0.5, 0.5, 0.0, 0.0, 0.0,
+	0.1, 0.3, 0.3, 0.0, 0.3,
+	0.05, 0.1, 0.1, 0.6, 0.15,
 ]
 ## Bois remplacé par unité de charbon (290 MJ contre 150 MJ) et de carburant
 ## (420 MJ) ; courant (W pendant une journée) qui remplace un bois : pompes à
@@ -68,6 +70,8 @@ const HEAT_INSULATION: PackedFloat32Array = [1.0, 1.0, 0.8, 0.5, 0.4]
 ## (engins à moteur à la ville, machines électriques à la cité-État).
 const MECHANIZATION: PackedFloat32Array = [1.0, 1.0, 1.0, 2.0, 3.0]
 const FUEL_WOOD_EQUIVALENT := 2.8
+## Bois remplacé par unité de gaz (500 MJ contre 150 MJ).
+const GAS_WOOD_EQUIVALENT := 10.0 / 3.0
 const WATTS_PER_HEAT_WOOD := 290.0
 ## Pollution : part de sa gêne que les soins évitent (dispensaires).
 const CARE_POLLUTION_SHIELD := 0.5
@@ -235,6 +239,11 @@ var wood_burned_today: float:
 		return city.wood_burned_today
 	set(value):
 		city.wood_burned_today = value
+var gas_burned_today: float:
+	get:
+		return city.gas_burned_today
+	set(value):
+		city.gas_burned_today = value
 var pollution: Pollution:
 	get:
 		return city.pollution
@@ -1896,17 +1905,17 @@ func heat_mix() -> PackedFloat32Array:
 	var available := PackedFloat32Array([1.0,
 		1.0 if stockpile.amount[Stockpile.Good.COAL] > 0.0 else 0.0,
 		1.0 if stockpile.amount[Stockpile.Good.FUEL] > 0.0 else 0.0,
-		clampf(grid.coverage, 0.0, 1.0) if not grid.connected.is_empty() else 0.0])
+		clampf(grid.coverage, 0.0, 1.0) if not grid.connected.is_empty() else 0.0,
+		1.0 if stockpile.amount[Stockpile.Good.GAS] > 0.0 else 0.0])
 	var mix := PackedFloat32Array()
 	var missing := 0.0
 	for k in base.size():
 		mix.append(base[k] * available[k])
 		missing += base[k] - mix[k]
-	var fossil := mix[Heat.COAL] + mix[Heat.FUEL]
+	var fossil := mix[Heat.COAL] + mix[Heat.FUEL] + mix[Heat.GAS]
 	if fossil > 0.0:
-		var coal_part := mix[Heat.COAL] / fossil
-		mix[Heat.COAL] += missing * coal_part
-		mix[Heat.FUEL] += missing * (1.0 - coal_part)
+		for k in [Heat.COAL, Heat.FUEL, Heat.GAS]:
+			mix[k] += missing * mix[k] / fossil
 	else:
 		mix[Heat.WOOD] += missing
 	return mix
@@ -1920,6 +1929,11 @@ func coal_heat_need(season: int) -> float:
 ## Carburant brûlé par jour pour le chauffage (fioul, à partir de la ville).
 func fuel_heat_need(season: int) -> float:
 	return heat_need(season) * heat_mix()[Heat.FUEL] / FUEL_WOOD_EQUIVALENT
+
+
+## Gaz brûlé par jour pour le chauffage (réseau de gaz, à partir de la ville).
+func gas_heat_need(season: int) -> float:
+	return heat_need(season) * heat_mix()[Heat.GAS] / GAS_WOOD_EQUIVALENT
 
 
 ## Courant demandé pour le chauffage pendant [param season] (W ; part prévue
@@ -1940,10 +1954,10 @@ func wood_need(season: int) -> float:
 	return heat_need(season) * heat_mix()[Heat.WOOD]
 
 
-## Chauffage du jour pendant [param season], en bois (hiver rude et isolation
-## du palier compris).
+## Chaleur du jour pendant [param season], en unités de chaleur de 150 MJ (hiver
+## rude et isolation du palier compris), quelle que soit la source.
 func heat_need(season: int) -> float:
-	return population.wood_need(season) * events.heat_factor() * HEAT_INSULATION[clampi(tier.level, 1, HEAT_INSULATION.size()) - 1]
+	return population.heat_need(season) * events.heat_factor() * HEAT_INSULATION[clampi(tier.level, 1, HEAT_INSULATION.size()) - 1]
 
 
 ## Priorités automatiques d'après les stocks. La nourriture doit tenir
@@ -2285,9 +2299,10 @@ func _city_tick(tick: int) -> void:
 	EventBus.stocks_changed.emit()
 
 
-## Consommation de l'heure : besoins du jour répartis sur 24 h. Le chauffage
-## suit heat_mix (bois, charbon, fioul, courant) ; ce que le charbon ou le
-## carburant ne couvrent pas faute de stock est pris sur le bois.
+## Consommation de l'heure : besoins du jour répartis sur 24 h. La chaleur
+## suit heat_mix (bois, charbon, fioul, gaz, courant) ; ce que les autres
+## sources ne couvrent pas faute de stock est pris sur le bois. Le besoin et la
+## couverture de chaleur sont comptés sur l'emplacement « bois » des tables.
 func _consume(tick: int) -> void:
 	var food: float = food_need() / GameDate.HOURS_PER_DAY
 	_needed_today[Stockpile.Good.FOOD] += food
@@ -2297,9 +2312,12 @@ func _consume(tick: int) -> void:
 	var mix := heat_mix()
 	var coal := stockpile.take(Stockpile.Good.COAL, heat * mix[Heat.COAL] / COAL_WOOD_EQUIVALENT)
 	var fuel := stockpile.take(Stockpile.Good.FUEL, heat * mix[Heat.FUEL] / FUEL_WOOD_EQUIVALENT)
+	var gas := stockpile.take(Stockpile.Good.GAS, heat * mix[Heat.GAS] / GAS_WOOD_EQUIVALENT)
 	coal_burned_today += coal
 	fuel_burned_today += fuel
-	var warm := coal * COAL_WOOD_EQUIVALENT + fuel * FUEL_WOOD_EQUIVALENT + heat * mix[Heat.ELECTRICITY]
+	gas_burned_today += gas
+	var warm := coal * COAL_WOOD_EQUIVALENT + fuel * FUEL_WOOD_EQUIVALENT + gas * GAS_WOOD_EQUIVALENT \
+		+ heat * mix[Heat.ELECTRICITY]
 	var wood := stockpile.take(Stockpile.Good.WOOD, maxf(0.0, heat - warm))
 	wood_burned_today += wood
 	_needed_today[Stockpile.Good.WOOD] += heat
@@ -2336,7 +2354,7 @@ func _on_day(day: int) -> void:
 		if tier.level == CLOTHES_TIER:
 			EventBus.notified.emit("Le bourg a besoin de vêtements : champs de lin, laine des pâturages, atelier de tissage")
 		if tier.level == LIGHT_TIER:
-			EventBus.notified.emit("La ville veut s'éclairer : puits de pétrole, réservoir et raffinerie (recherche Raffinage du pétrole)")
+			EventBus.notified.emit("La ville veut s'éclairer : puits de pétrole, réservoir et raffinerie (recherche Raffinage du pétrole) ; le gaz chauffe aussi (puits de gaz, recherche Réseau de gaz)")
 		if tier.level == SERVICES_TIER:
 			EventBus.notified.emit("La ville veut des biens, des soins et de l'ordre : atelier d'artisans, dispensaire (recherche Médecine) et poste de garde")
 		if tier.level == CITY_STATE_TIER:
@@ -2365,6 +2383,7 @@ func _on_day(day: int) -> void:
 		coal_burned_today = 0.0
 		fuel_burned_today = 0.0
 		wood_burned_today = 0.0
+		gas_burned_today = 0.0
 		_update_auto_priorities(GameClock.tick)
 		_update_labor()
 	activate(selected)
@@ -2407,7 +2426,7 @@ func _city_day(day_tick: int) -> void:
 	var order := order_coverage()
 	var education := education_coverage()
 	var culture := culture_coverage()
-	pollution.end_day(coal_burned_today, fuel_burned_today, wood_burned_today)
+	pollution.end_day(coal_burned_today, fuel_burned_today, wood_burned_today, gas_burned_today)
 	var before := population.count
 	var change := population.end_day(coverage[Stockpile.Good.FOOD], coverage[Stockpile.Good.WOOD], housing,
 		water_coverage(), tools, clothes, mood(), light, goods, health, order, education, culture, electricity_coverage(),

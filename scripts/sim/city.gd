@@ -33,6 +33,7 @@ var water_supply := 0
 var coal_burned_today := 0.0
 var fuel_burned_today := 0.0
 var wood_burned_today := 0.0
+var gas_burned_today := 0.0
 var steam_running := false
 var steam_drive := 0.0
 var steam_mine := 0.0

@@ -126,8 +126,12 @@ func _refresh() -> void:
 		_summary.text += "  ·  en expédition %d" % explorers
 	_summary.add_theme_color_override("font_color", UNEMPLOYED_COLOR if unemployed > 0 else Color.WHITE)
 	var season := GameDate.season(GameClock.tick)
-	_needs.text = "Besoins : nourriture %s /j  ·  bois %s /j%s" % [Format.decimal(GameState.food_need()),
-		Format.decimal(GameState.wood_need(season)), {GameDate.SUMMER: " (été)", GameDate.WINTER: " (hiver)"}.get(season, "")]
+	_needs.text = "Besoins : nourriture %s /j  ·  chaleur %s /j%s" % [Format.decimal(GameState.food_need()),
+		Format.decimal(GameState.heat_need(season)), {GameDate.SUMMER: " (été)", GameDate.WINTER: " (hiver)"}.get(season, "")]
+	if GameState.wood_need(season) > 0.0:
+		_needs.text += "  ·  bois %s /j (chauffage)" % Format.decimal(GameState.wood_need(season))
+	if GameState.gas_heat_need(season) > 0.0:
+		_needs.text += "  ·  gaz %s /j (chauffage)" % Format.decimal(GameState.gas_heat_need(season))
 	if GameState.coal_heat_need(season) > 0.0:
 		_needs.text += "  ·  charbon %s /j (chauffage)" % Format.decimal(GameState.coal_heat_need(season))
 	if GameState.tractor_fuel_need() > 0.0:
@@ -137,8 +141,10 @@ func _refresh() -> void:
 		_needs.text += "  ·  fioul %s /j (chauffage)" % Format.decimal(GameState.fuel_heat_need(season))
 	var mix := GameState.heat_mix()
 	if mix[GameState.Heat.WOOD] < 1.0:
-		_needs.text += "  ·  chauffage : bois %d %%, charbon %d %%, fioul %d %%, courant %d %%" % [roundi(mix[0] * 100.0),
-			roundi(mix[1] * 100.0), roundi(mix[2] * 100.0), roundi(mix[3] * 100.0)]
+		_needs.text += "  ·  chaleur : bois %d %%, charbon %d %%, fioul %d %%, gaz %d %%, courant %d %%" % [
+			roundi(mix[GameState.Heat.WOOD] * 100.0), roundi(mix[GameState.Heat.COAL] * 100.0),
+			roundi(mix[GameState.Heat.FUEL] * 100.0), roundi(mix[GameState.Heat.GAS] * 100.0),
+			roundi(mix[GameState.Heat.ELECTRICITY] * 100.0)]
 	if GameState.clothes_need() > 0.0:
 		_needs.text += "  ·  vêtements %s /j" % Format.decimal(GameState.clothes_need())
 	if GameState.light_need() > 0.0:

@@ -56,6 +56,7 @@ const DEPOSIT_RULES := [
 	[WorldMap.Deposit.IRON, [T.HILL, T.PLAIN, T.FOREST, T.PRAIRIE, T.TUNDRA], 0.012, 15000, 45000],
 	[WorldMap.Deposit.COAL, [T.PLAIN, T.HILL, T.FOREST, T.PRAIRIE], 0.016, 20000, 60000],
 	[WorldMap.Deposit.STONE, [T.PLAIN, T.PRAIRIE, T.FOREST, T.TUNDRA, T.DESERT], 0.02, 20000, 60000],
+	[WorldMap.Deposit.GAS, [T.DESERT, T.PLAIN, T.PRAIRIE, T.TUNDRA], 0.008, 6000, 20000],
 ]
 
 
@@ -107,8 +108,16 @@ func _init(p_seed: int, p_size: Vector2i) -> void:
 	# La pierre a son propre tirage : le reste de la carte d'une graine ne change pas.
 	var stone_rng := RandomNumberGenerator.new()
 	stone_rng.seed = p_seed + 1
+	# Le gaz aussi : les gisements des autres ressources ne bougent pas.
+	var gas_rng := RandomNumberGenerator.new()
+	gas_rng.seed = p_seed + 2
 	for rule: Array in DEPOSIT_RULES:
-		_deposits.append(_make_noise(stone_rng if rule[0] == WorldMap.Deposit.STONE else rng, DEPOSIT_PERIOD, 2))
+		var source := rng
+		if rule[0] == WorldMap.Deposit.STONE:
+			source = stone_rng
+		elif rule[0] == WorldMap.Deposit.GAS:
+			source = gas_rng
+		_deposits.append(_make_noise(source, DEPOSIT_PERIOD, 2))
 	_calibrate(rng)
 
 
