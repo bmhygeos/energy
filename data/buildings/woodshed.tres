@@ -17,3 +17,4 @@ wood_capacity = 300.0
 color = Color(0.55, 0.4, 0.25, 1)
 roof_color = Color(0.35, 0.3, 0.25, 1)
 height = 12.0
+also_other_site = true

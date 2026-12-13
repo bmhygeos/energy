@@ -53,7 +53,12 @@ func reload() -> void:
 ## [param b] est-il sur la carte affichée (ville choisie, ou monde) ?
 static func _shown(b: Building) -> bool:
 	if GameState.view_city:
-		return b.def.site == BuildingDef.Site.CITY and GameState.selected.city_buildings.building_at(b.anchor) == b
+		return b.def.on_city_map() and GameState.selected.city_buildings.building_at(b.anchor) == b
+	if b.def.also_other_site:
+		for c in GameState.cities:
+			if c.buildings.building_at(b.anchor) == b:
+				return true
+		return false
 	return b.def.site == BuildingDef.Site.WORLD
 
 

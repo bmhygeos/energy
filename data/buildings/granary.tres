@@ -18,3 +18,4 @@ food_capacity = 600.0
 color = Color(0.725, 0.635, 0.494, 1)
 roof_color = Color(0.486, 0.373, 0.271, 1)
 height = 20.0
+also_other_site = true

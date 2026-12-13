@@ -17,3 +17,4 @@ fuel_capacity = 500.0
 color = Color(0.7, 0.72, 0.7, 1)
 roof_color = Color(0.55, 0.58, 0.56, 1)
 height = 14.0
+also_other_site = true

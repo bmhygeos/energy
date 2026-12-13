@@ -15,7 +15,8 @@ var _zone_plan: ZoneMap.Plan
 var _track_plan: TrackNetwork.Plan
 var _hovered := Vector2i(-1, -1)
 var _group := ButtonGroup.new()
-var _build_buttons: Dictionary[BuildingDef, Button] = {}
+## Définition → boutons (un par carte où elle se construit).
+var _build_buttons: Dictionary[BuildingDef, Array] = {}
 var _zone_buttons: Dictionary[ZoneDef, Button] = {}
 var _erase_zone_button: Button
 var _demolish_button: Button
@@ -100,7 +101,8 @@ func _build_list() -> void:
 	for site in BuildingDef.Site.size():
 		for category in BuildingDef.Category.size():
 			var defs := BuildingDb.DEFS.filter(func(d: BuildingDef) -> bool:
-				return d.category == category and d.site == site and d.player_buildable)
+				return d.category == category and d.player_buildable \
+					and (d.on_city_map() if site == BuildingDef.Site.CITY else d.on_world_map()))
 			if defs.is_empty():
 				continue
 			first = _list.get_child_count()
@@ -110,7 +112,9 @@ func _build_list() -> void:
 				button.tooltip_text = _tooltip(def)
 				button.pressed.connect(func() -> void:
 					_select_tool(button, BuildTool.Mode.BUILD, def))
-				_build_buttons[def] = button
+				if not _build_buttons.has(def):
+					_build_buttons[def] = []
+				_build_buttons[def].append(button)
 			_mark_site(first, site == BuildingDef.Site.CITY)
 	EventBus.view_changed.connect(_refresh_view)
 	EventBus.game_started.connect(func(_s: int) -> void: _refresh_view())
@@ -147,7 +151,7 @@ func _refresh_view() -> void:
 		control.visible = _site_of[control] == GameState.view_city
 	if _horses_row:
 		_horses_row.visible = _horses_row.visible and GameState.tier.level >= 2
-	var stale := (_mode == BuildTool.Mode.BUILD and _def and (_def.site == BuildingDef.Site.CITY) != GameState.view_city) \
+	var stale := (_mode == BuildTool.Mode.BUILD and _def and not (_def.on_city_map() if GameState.view_city else _def.on_world_map())) \
 		or GameState.view_city and _mode in [BuildTool.Mode.ZONE, BuildTool.Mode.ERASE_ZONE, BuildTool.Mode.RAIL,
 			BuildTool.Mode.ROAD, BuildTool.Mode.LINE, BuildTool.Mode.CANAL, BuildTool.Mode.EXPEDITION]
 	if stale:
@@ -165,11 +169,12 @@ func _refresh_tier_locks() -> void:
 		var built := GameState.build_level(d)
 		var label := "%s   %s" % [built.display_name, d.describe_cost(GameState.build_costs(d))]
 		var missing := d.research and not GameState.research.is_done(d.research)
-		if missing and d.tier <= level:
-			_build_buttons[d].disabled = true
-			_build_buttons[d].text = "%s   (%s)" % [label, ResearchDb.get_def(d.research).display_name]
-		else:
-			_lock(_build_buttons[d], label, d.tier, level)
+		for button: Button in _build_buttons[d]:
+			if missing and d.tier <= level:
+				button.disabled = true
+				button.text = "%s   (%s)" % [label, ResearchDb.get_def(d.research).display_name]
+			else:
+				_lock(button, label, d.tier, level)
 	if _rail_button:
 		var error := GameState.rails_error() if GameState.rails else "?"
 		_rail_button.disabled = not error.is_empty()
@@ -451,7 +456,8 @@ func _on_tool_changed(mode: int, def: Resource) -> void:
 	_zone_plan = null
 	# Reflète l'outil dans les boutons sans réémettre de signal.
 	for d: BuildingDef in _build_buttons:
-		_build_buttons[d].set_pressed_no_signal(_mode == BuildTool.Mode.BUILD and d == def)
+		for button: Button in _build_buttons[d]:
+			button.set_pressed_no_signal(_mode == BuildTool.Mode.BUILD and d == def)
 	for d: ZoneDef in _zone_buttons:
 		_zone_buttons[d].set_pressed_no_signal(_mode == BuildTool.Mode.ZONE and d == def)
 	_erase_zone_button.set_pressed_no_signal(_mode == BuildTool.Mode.ERASE_ZONE)

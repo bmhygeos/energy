@@ -19,6 +19,9 @@ const CATEGORY_NAMES: PackedStringArray = ["Logement", "Stockage", "Divers"]
 @export_multiline var description := ""
 @export var category: Category = Category.OTHER
 @export var site: Site = Site.CITY
+## Constructible aussi sur l'autre carte (stockage : en ville comme sur la
+## carte mondiale). Les capacités des deux cartes s'additionnent.
+@export var also_other_site := false
 ## Proposé dans le menu de construction.
 @export var player_buildable := true
 ## Palier de la ville à partir duquel il se construit (1 : hameau).
@@ -165,6 +168,16 @@ const CATEGORY_NAMES: PackedStringArray = ["Logement", "Stockage", "Divers"]
 @export var roof_color := Color.DIM_GRAY
 ## Hauteur du volume dessiné, en pixels.
 @export var height := 24.0
+
+
+## Se construit sur la carte de la ville ?
+func on_city_map() -> bool:
+	return site == Site.CITY or also_other_site
+
+
+## Se construit sur la carte mondiale ?
+func on_world_map() -> bool:
+	return site == Site.WORLD or also_other_site
 
 
 func footprint_origin(anchor: Vector2i) -> Vector2i:

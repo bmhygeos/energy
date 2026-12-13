@@ -16,3 +16,4 @@ iron_capacity = 400.0
 color = Color(0.45, 0.48, 0.52, 1)
 roof_color = Color(0.3, 0.33, 0.38, 1)
 height = 6.0
+also_other_site = true

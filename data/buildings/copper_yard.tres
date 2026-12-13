@@ -17,3 +17,4 @@ copper_capacity = 1000.0
 color = Color(0.6, 0.42, 0.28, 1)
 roof_color = Color(0.42, 0.28, 0.18, 1)
 height = 8.0
+also_other_site = true

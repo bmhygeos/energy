@@ -548,7 +548,17 @@ func view_territory() -> Territory:
 
 ## Registre où se construit [param def].
 func registry_for(def: BuildingDef) -> BuildingRegistry:
+	if def.also_other_site:
+		return city_buildings if view_city else buildings
 	return city_buildings if def.site == BuildingDef.Site.CITY else buildings
+
+
+## Registre qui contient [param b] (un bâtiment à double site est dans l'un ou
+## l'autre selon la carte où il a été construit).
+func registry_of(b: Building) -> BuildingRegistry:
+	if b.def.also_other_site:
+		return city_buildings if city_buildings.building_at(b.anchor) == b else buildings
+	return registry_for(b.def)
 
 
 ## Affiche la carte de la ville ([param city] vrai) ou la carte mondiale.
@@ -792,7 +802,7 @@ func demolish(cell: Vector2i) -> bool:
 			return false
 		_update_labor()
 		return true
-	registry_for(b.def).remove(b)
+	registry_of(b).remove(b)
 	_refresh_capacities()
 	EventBus.building_removed.emit(b)
 	return true

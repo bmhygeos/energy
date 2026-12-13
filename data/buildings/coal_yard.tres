@@ -17,3 +17,4 @@ coal_capacity = 1000.0
 color = Color(0.25, 0.25, 0.27, 1)
 roof_color = Color(0.15, 0.15, 0.17, 1)
 height = 8.0
+also_other_site = true
